@@ -32,6 +32,10 @@ public class PlayerController : MonoBehaviour
     private float jumpVelocity; // used for the characters jump velocity and how hight they jump
     private float terminalVelocity; // used to stop the character after reaching a terminal speed
     public bool isJumping; // checks if player is jumping
+
+    // coyote timer
+    public float coyoteTime; // sets the time of the ground where the player can still jump
+    public float coyoteTimerCount; // actual timer used to detect if jump is still avalible
     public enum FacingDirection
     {
         left, right
@@ -50,7 +54,19 @@ public class PlayerController : MonoBehaviour
         jumpVelocity = 2 * apexHeight / apexTime; // sets the jump velocity
         terminalVelocity = 2 * jumpVelocity;
     }
+    private void Update()
+    {
+        // if the player is not grounded, start the coyote timer
+        if (IsGrounded() == false)
+        {
+            coyoteTimerCount += Time.deltaTime;// starts ticking time on the coyoteTimerCount
+        }
+        if (IsGrounded() == true)
+        {
+            coyoteTimerCount = 0; 
+        }
 
+    }
     void FixedUpdate()
     {
         
@@ -74,9 +90,15 @@ public class PlayerController : MonoBehaviour
         // input to detect if the player presses the w or space key
         if( Keyboard.current.wKey.isPressed && IsGrounded() == true)
         {
-            isJumping = true;
+            isJumping = true; // sets the jump avalibility to true
         }
-        MovementUpdate(playerInput);
+        // used to check if the player is off the ground but wants to jump
+        else if (Keyboard.current.wKey.isPressed && IsGrounded() == false && coyoteTimerCount < coyoteTime)
+        {
+            isJumping = true;// sets the jump avalibility to true
+            coyoteTimerCount += coyoteTime; // adds time equal to the condition so that the player can not consecutivly jump
+        }
+            MovementUpdate(playerInput);
         
     }
 
@@ -107,20 +129,19 @@ public class PlayerController : MonoBehaviour
         rb2D.linearVelocityX = velocity.x * lastDirection; // changes the x linear velocity for he rigidbody on the player
         if (IsGrounded() == false)
         {
-            velocity.y += gravity * Time.fixedDeltaTime;
-            velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y);
+            velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
+            velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
         }
-        else //c
+        else 
         {
-            velocity.y = 0f;
+            velocity.y = 0f; // stops the player from falling into the ground
         }
-        if (isJumping)
+        if (isJumping) // checks if the player can register a jump
         {
-            velocity.y = jumpVelocity;
-            Debug.Log("CHECJED");
-            isJumping = false;
+            velocity.y = jumpVelocity; //sets the jumpvelocity for the player so that they travel upwards
+            isJumping = false; //stops the player from jumpoing again until they touch the ground
         }
-        rb2D.linearVelocityY = velocity.y;
+        rb2D.linearVelocityY = velocity.y; // changes the velocity for the character along the y axis
     }
    
     public bool IsWalking()
