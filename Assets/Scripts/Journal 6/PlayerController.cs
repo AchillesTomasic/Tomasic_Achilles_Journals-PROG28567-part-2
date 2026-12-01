@@ -35,7 +35,7 @@ public class PlayerController : MonoBehaviour
 
     // coyote timer
     public float coyoteTime; // sets the time of the ground where the player can still jump
-    public float coyoteTimerCount; // actual timer used to detect if jump is still avalible
+    private float coyoteTimerCount; // actual timer used to detect if jump is still avalible
     public enum FacingDirection
     {
         left, right
@@ -61,9 +61,10 @@ public class PlayerController : MonoBehaviour
         {
             coyoteTimerCount += Time.deltaTime;// starts ticking time on the coyoteTimerCount
         }
+        // checks if the players grounded
         if (IsGrounded() == true)
         {
-            coyoteTimerCount = 0; 
+            coyoteTimerCount = 0;  //resets the coyote timer when the player touches the ground
         }
 
     }

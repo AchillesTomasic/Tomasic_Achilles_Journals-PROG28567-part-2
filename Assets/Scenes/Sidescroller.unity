@@ -4294,7 +4294,7 @@ PrefabInstance:
       objectReference: {fileID: 444663372, guid: b1b74c2cea4b75b4cb3ca7ee332f4a86, type: 3}
     - target: {fileID: 5039154979653423721, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_WasSpriteAssigned
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7428298229329625348, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: apexTime
@@ -4311,6 +4311,10 @@ PrefabInstance:
     - target: {fileID: 7428298229329625348, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: apexHeight
       value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7428298229329625348, guid: c0063abd85bf41b4faef95c439286949, type: 3}
+      propertyPath: coyoteTime
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7428298229329625348, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: BoxcastDistance
