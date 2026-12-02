@@ -4,9 +4,20 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.RenderGraphModule;
+public enum CharacterState 
+{
+    idle,walking,jumping,falling,dead
+}
 
 public class PlayerController : MonoBehaviour
 {
+    
+    public enum FacingDirection
+    {
+        left, right
+    }
+    public CharacterState currentstate { get; private set;}
+    public Action OnStateChange;
     private Rigidbody2D rb2D; // rigidbody for the player
     // movement affected controls //
     [Header("Horizontal")]
@@ -36,10 +47,7 @@ public class PlayerController : MonoBehaviour
     // coyote timer
     public float coyoteTime; // sets the time of the ground where the player can still jump
     private float coyoteTimerCount; // actual timer used to detect if jump is still avalible
-    public enum FacingDirection
-    {
-        left, right
-    }
+
 
     void Start()
     {
@@ -53,6 +61,15 @@ public class PlayerController : MonoBehaviour
         gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2); // Sets gravity
         jumpVelocity = 2 * apexHeight / apexTime; // sets the jump velocity
         terminalVelocity = 2 * jumpVelocity;
+        ChangeState(CharacterState.idle);
+        
+    }
+    private void UpdateCharacterState()
+    {
+        if(!isJumping && IsGrounded())
+        {
+            if (velocity.x != 0) ChangeState(CharacterState.walking);
+        }
     }
     private void Update()
     {
@@ -70,7 +87,7 @@ public class PlayerController : MonoBehaviour
     }
     void FixedUpdate()
     {
-        
+        if (currentstate == CharacterState.dead) return; // early exit
         Vector2 playerInput = new Vector2();
 
         // The input from the player needs to be determined and
@@ -99,8 +116,9 @@ public class PlayerController : MonoBehaviour
             isJumping = true;// sets the jump avalibility to true
             coyoteTimerCount += coyoteTime; // adds time equal to the condition so that the player can not consecutivly jump
         }
-            MovementUpdate(playerInput);
-        
+        MovementUpdate(playerInput);
+
+        UpdateCharacterState();
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -132,6 +150,9 @@ public class PlayerController : MonoBehaviour
         {
             velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
             velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
+            if (velocity.y > 0) ChangeState(CharacterState.jumping);
+            else if (velocity.y < 0) ChangeState(CharacterState.falling);
+
         }
         else 
         {
@@ -180,5 +201,11 @@ public class PlayerController : MonoBehaviour
             return FacingDirection.right;
         }
         return FacingDirection.left;
+    }
+    private void ChangeState(CharacterState state)
+    {
+        if (currentstate == state) return;
+        currentstate = state;
+        OnStateChange?.Invoke(); // ? asks if somethings here, if not null do this else just skip. if not null ivoke, skip otherwise
     }
 }

@@ -4246,7 +4246,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 82246069086624815, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.3
+      value: -2.367
       objectReference: {fileID: 0}
     - target: {fileID: 82246069086624815, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4282,19 +4282,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5039154979653423721, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_Size.x
-      value: 1.375
+      value: 1.3333334
       objectReference: {fileID: 0}
     - target: {fileID: 5039154979653423721, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_Size.y
-      value: 1.2916666
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: 5039154979653423721, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 444663372, guid: b1b74c2cea4b75b4cb3ca7ee332f4a86, type: 3}
+      objectReference: {fileID: -660832402, guid: 87f14ff9617bc0145b04ce03190047be, type: 3}
     - target: {fileID: 5039154979653423721, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: m_WasSpriteAssigned
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7428298229329625348, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       propertyPath: apexTime
