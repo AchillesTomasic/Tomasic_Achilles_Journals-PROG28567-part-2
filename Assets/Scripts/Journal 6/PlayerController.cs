@@ -137,7 +137,7 @@ public class PlayerController : MonoBehaviour
         if (velocity.x < 0)
         {
             velocity.x = 0f; // ensures the speed will stop
-            ChangeState(CharacterState.idle); // sets the idle animation when your movement is 0
+            if(IsGrounded()) ChangeState(CharacterState.idle); // sets the idle animation when your movement is 0
         }
         float directionalSpeed = velocity.x * lastDirection; // changes the x linear velocity for he rigidbody on the player
         rb2D.linearVelocityX = directionalSpeed;
@@ -151,7 +151,10 @@ public class PlayerController : MonoBehaviour
                 Vector2 slopetangent = new Vector2(groundNormalDir.y, -groundNormalDir.x).normalized; // points the upwards arrow 90 degrees so that it is equal with the ground
                 rb2D.linearVelocity = slopetangent * directionalSpeed; //set the linear velocity equal to the current direction angle of the ground normalized * the direction
             }
-            else rb2D.linearVelocityY = velocity.y; // changes the velocity for the character along the y axis
+            else // changes the velocity for the character along the y axis
+            {
+                rb2D.linearVelocityY = velocity.y;
+            }
             
         }
         else
@@ -160,16 +163,15 @@ public class PlayerController : MonoBehaviour
             velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
             if (velocity.y > 0) ChangeState(CharacterState.jumping); // swaps to the upwards jump animation
             else if (velocity.y < 0) ChangeState(CharacterState.falling); //swaps to the downwards animation
-                                                                          // checks if the player can register a jump
-            if (isJumping)
-            {
-                velocity.y = jumpVelocity; //sets the jumpvelocity for the player so that they travel upwards
-                isJumping = false; //stops the player from jumpoing again until they touch the ground
-
-            }
             rb2D.linearVelocityY = velocity.y; // changes the velocity for the character along the y axis
         }
-        
+        if (isJumping)// checks if the player can register a jump
+        {
+            velocity.y = jumpVelocity; //sets the jumpvelocity for the player so that they travel upwards
+            isJumping = false; //stops the player from jumpoing again until they touch the ground
+
+        }
+
 
     }
    
