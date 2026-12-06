@@ -55,6 +55,9 @@ public class PlayerController : MonoBehaviour
     private Vector2 groundNormalDir = Vector2.up; // sets the normal direction of the player to up so that it can be compared to the angle of the ground to get the angle
     private bool onSlope; // checks if the player is standing on a slope
 
+    public float heavierGravtity; // places heavier gravity on the player when they release the jump key
+    private bool releasedJump;// checks if the player releases the jump key
+
     void Start()
     {
         
@@ -78,6 +81,13 @@ public class PlayerController : MonoBehaviour
             if (velocity.x != 0) ChangeState(CharacterState.walking); // swaps state to the walking state
         }
     }
+    private void Update()
+    {
+        if (Keyboard.current.wKey.wasReleasedThisFrame)
+        {
+            releasedJump = true; // player releases the jump key
+        }
+    }
     void FixedUpdate()
     {
         CoyoteTimer(); // coyote timer counter
@@ -99,20 +109,27 @@ public class PlayerController : MonoBehaviour
         {
             playerInput.x = 1; // sers the player input value equal to 1
         }
+        
+        MovementUpdate(playerInput);
+        jumpInputControl(); // controls jump inputs
+        UpdateCharacterState();
+    }
+    public void jumpInputControl()
+    {
         // input to detect if the player presses the w or space key
-        if( Keyboard.current.wKey.isPressed && IsGrounded() == true)
+        if (Keyboard.current.wKey.isPressed && IsGrounded() == true)
         {
-            isJumping = true; // sets the jump avalibility to true
+            isJumping = true;// sets the jump avalibility to true
+            releasedJump = false; // sets the released jump to false so that heavy gravity is not applied
         }
         // used to check if the player is off the ground but wants to jump
         else if (Keyboard.current.wKey.isPressed && IsGrounded() == false && coyoteTimerCount < coyoteTime)
         {
             isJumping = true;// sets the jump avalibility to true
+            releasedJump = false; // sets the released jump to false so that heavy gravity is not applied
             coyoteTimerCount += coyoteTime; // adds time equal to the condition so that the player can not consecutivly jump
         }
-        MovementUpdate(playerInput);
-
-        UpdateCharacterState();
+    
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -159,7 +176,8 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
+            if (releasedJump && velocity.y > 0) velocity.y += gravity * heavierGravtity * Time.fixedDeltaTime;// applies heavier gravity if the jump key is released
+            else velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
             velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
             if (velocity.y > 0) ChangeState(CharacterState.jumping); // swaps to the upwards jump animation
             else if (velocity.y < 0) ChangeState(CharacterState.falling); //swaps to the downwards animation
