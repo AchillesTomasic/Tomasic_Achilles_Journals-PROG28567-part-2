@@ -11,7 +11,7 @@ public class PlayerVisuals : MonoBehaviour
     private readonly int idleStateHash = Animator.StringToHash("Idle");
     private readonly int walkingStateHash = Animator.StringToHash("Walking");
     private readonly int jumpingStateHash = Animator.StringToHash("Jumping");
-    private readonly int fallingStateHash = Animator.StringToHash("Falling");
+    private readonly int fallingStateHash = Animator.StringToHash("Fall");
     private readonly int deathStateHash = Animator.StringToHash("Death");
 
     private void OnEnable()

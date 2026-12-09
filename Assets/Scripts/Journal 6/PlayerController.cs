@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using System;
+using System.Runtime.CompilerServices;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -48,6 +49,14 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime; // sets the time of the ground where the player can still jump
     private float coyoteTimerCount; // actual timer used to detect if jump is still avalible
 
+    // slope detection 
+    [Header("Slopes")]
+    public float maxSlopeAngle;// max slope the player can walk up
+    private Vector2 groundNormalDir = Vector2.up; // sets the normal direction of the player to up so that it can be compared to the angle of the ground to get the angle
+    private bool onSlope; // checks if the player is standing on a slope
+
+    public float heavierGravtity; // places heavier gravity on the player when they release the jump key
+    private bool releasedJump;// checks if the player releases the jump key
 
     void Start()
     {
@@ -66,27 +75,22 @@ public class PlayerController : MonoBehaviour
     }
     private void UpdateCharacterState()
     {
+        // if the player has not jumped and is grounded
         if(!isJumping && IsGrounded())
         {
-            if (velocity.x != 0) ChangeState(CharacterState.walking);
+            if (velocity.x != 0) ChangeState(CharacterState.walking); // swaps state to the walking state
         }
     }
     private void Update()
     {
-        // if the player is not grounded, start the coyote timer
-        if (IsGrounded() == false)
+        if (Keyboard.current.wKey.wasReleasedThisFrame)
         {
-            coyoteTimerCount += Time.deltaTime;// starts ticking time on the coyoteTimerCount
+            releasedJump = true; // player releases the jump key
         }
-        // checks if the players grounded
-        if (IsGrounded() == true)
-        {
-            coyoteTimerCount = 0;  //resets the coyote timer when the player touches the ground
-        }
-
     }
     void FixedUpdate()
     {
+        CoyoteTimer(); // coyote timer counter
         if (currentstate == CharacterState.dead) return; // early exit
         Vector2 playerInput = new Vector2();
 
@@ -105,25 +109,31 @@ public class PlayerController : MonoBehaviour
         {
             playerInput.x = 1; // sers the player input value equal to 1
         }
+        
+        MovementUpdate(playerInput);
+        jumpInputControl(); // controls jump inputs
+        UpdateCharacterState();
+    }
+    public void jumpInputControl()
+    {
         // input to detect if the player presses the w or space key
-        if( Keyboard.current.wKey.isPressed && IsGrounded() == true)
+        if (Keyboard.current.wKey.isPressed && IsGrounded() == true)
         {
-            isJumping = true; // sets the jump avalibility to true
+            isJumping = true;// sets the jump avalibility to true
+            releasedJump = false; // sets the released jump to false so that heavy gravity is not applied
         }
         // used to check if the player is off the ground but wants to jump
         else if (Keyboard.current.wKey.isPressed && IsGrounded() == false && coyoteTimerCount < coyoteTime)
         {
             isJumping = true;// sets the jump avalibility to true
+            releasedJump = false; // sets the released jump to false so that heavy gravity is not applied
             coyoteTimerCount += coyoteTime; // adds time equal to the condition so that the player can not consecutivly jump
         }
-        MovementUpdate(playerInput);
-
-        UpdateCharacterState();
+    
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
-        
         // raises the acceleration if the players controller moves
         if (Mathf.Abs(playerInput.x) > 0)
         {
@@ -143,27 +153,44 @@ public class PlayerController : MonoBehaviour
         // stops the speed from going below zero
         if (velocity.x < 0)
         {
-            velocity.x = 0f; // ensures the speed will never 
+            velocity.x = 0f; // ensures the speed will stop
+            if(IsGrounded()) ChangeState(CharacterState.idle); // sets the idle animation when your movement is 0
         }
-        rb2D.linearVelocityX = velocity.x * lastDirection; // changes the x linear velocity for he rigidbody on the player
-        if (IsGrounded() == false)
-        {
-            velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
-            velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
-            if (velocity.y > 0) ChangeState(CharacterState.jumping);
-            else if (velocity.y < 0) ChangeState(CharacterState.falling);
+        float directionalSpeed = velocity.x * lastDirection; // changes the x linear velocity for he rigidbody on the player
+        rb2D.linearVelocityX = directionalSpeed;
 
-        }
-        else 
+        //checks if the player is grounded
+        if (IsGrounded() && !isJumping)
         {
             velocity.y = 0f; // stops the player from falling into the ground
+            if (onSlope)
+            {
+                Vector2 slopetangent = new Vector2(groundNormalDir.y, -groundNormalDir.x).normalized; // points the upwards arrow 90 degrees so that it is equal with the ground
+                rb2D.linearVelocity = slopetangent * directionalSpeed; //set the linear velocity equal to the current direction angle of the ground normalized * the direction
+            }
+            else // changes the velocity for the character along the y axis
+            {
+                rb2D.linearVelocityY = velocity.y;
+            }
+            
         }
-        if (isJumping) // checks if the player can register a jump
+        else
+        {
+            if (releasedJump && velocity.y > 0) velocity.y += gravity * heavierGravtity * Time.fixedDeltaTime;// applies heavier gravity if the jump key is released
+            else velocity.y += gravity * Time.fixedDeltaTime; // used to apply gravity to y velocity
+            velocity.y = Mathf.Clamp(velocity.y, -terminalVelocity, velocity.y); // stops the player from falling to fast
+            if (velocity.y > 0) ChangeState(CharacterState.jumping); // swaps to the upwards jump animation
+            else if (velocity.y < 0) ChangeState(CharacterState.falling); //swaps to the downwards animation
+            rb2D.linearVelocityY = velocity.y; // changes the velocity for the character along the y axis
+        }
+        if (isJumping)// checks if the player can register a jump
         {
             velocity.y = jumpVelocity; //sets the jumpvelocity for the player so that they travel upwards
             isJumping = false; //stops the player from jumpoing again until they touch the ground
+
         }
-        rb2D.linearVelocityY = velocity.y; // changes the velocity for the character along the y axis
+
+
     }
    
     public bool IsWalking()
@@ -185,12 +212,26 @@ public class PlayerController : MonoBehaviour
             Vector2.down, 
             playerCollider.bounds.extents.y + BoxcastDistance,
             groundMask);
+
         // checks if there is ground in the boxcast check
         if (collisionCheck)
         {
+            groundNormalDir = collisionCheck.normal;// sets the normal direction of the player point upwards equal to the angle of the ground
+            float slopeAngleDotProduct = Vector2.Dot(groundNormalDir, Vector2.up); // takes current angle of the ground and the direction upwards and gets the dot product
+            float slopeAngle = Mathf.Acos(Mathf.Clamp(slopeAngleDotProduct, -1f, 1f)) * Mathf.Rad2Deg;// coverts the dot product to degrees (refrence for that calculation used here)
+            //player is on a slope but its not steep //
+            if(slopeAngle > 1f && slopeAngle < maxSlopeAngle)
+            {
+                onSlope = true;//player is on slope
+                return true; // player is on ground
+            }
+
+            // player is not on a slope and is on the ground //
+            onSlope = false; // the player is not on a slope or on the ground
             return true; // player is on ground
         }
-        
+        groundNormalDir = Vector2.up; // the players normal direction is always up 
+        onSlope = false; // the player is not on a slope or on the ground
         return false;// if the player is vertically moving
     }
 
@@ -208,4 +249,17 @@ public class PlayerController : MonoBehaviour
         currentstate = state;
         OnStateChange?.Invoke(); // ? asks if somethings here, if not null do this else just skip. if not null ivoke, skip otherwise
     }
-}
+    private void CoyoteTimer()
+    {
+        // if the player is not grounded, start the coyote timer
+        if (IsGrounded() == false)
+        {
+            coyoteTimerCount += Time.deltaTime;// starts ticking time on the coyoteTimerCount
+        }
+        // checks if the players grounded
+        if (IsGrounded() == true)
+        {
+            coyoteTimerCount = 0;  //resets the coyote timer when the player touches the ground
+        }
+    }
+    }
