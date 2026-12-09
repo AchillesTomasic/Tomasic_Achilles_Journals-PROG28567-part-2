@@ -33,7 +33,7 @@ public class PlayerController : MonoBehaviour
     // collision boxcast 2d //
     public Collider2D playerCollider; // obtains the players box collider value
     public float BoxcastDistance; // distance the boxcast travels
-    public LayerMask groundMask; // used to only check the ground layers
+    public LayerMask[] groundMask; // used to only check the ground layers
 
     // jumping mechanics //
     [Header("Vertical")]
@@ -205,34 +205,38 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded()
     {
         // boxcast for the player to detect if they are touching the ground
-        RaycastHit2D collisionCheck= Physics2D.BoxCast(
-            playerCollider.bounds.center, 
-            new Vector2(playerCollider.bounds.size.x,BoxcastDistance), 
-            0f, // always points downward
-            Vector2.down, 
-            playerCollider.bounds.extents.y + BoxcastDistance,
-            groundMask);
-
-        // checks if there is ground in the boxcast check
-        if (collisionCheck)
+        for (int i = 0; i < groundMask.Length; i++)
         {
-            groundNormalDir = collisionCheck.normal;// sets the normal direction of the player point upwards equal to the angle of the ground
-            float slopeAngleDotProduct = Vector2.Dot(groundNormalDir, Vector2.up); // takes current angle of the ground and the direction upwards and gets the dot product
-            float slopeAngle = Mathf.Acos(Mathf.Clamp(slopeAngleDotProduct, -1f, 1f)) * Mathf.Rad2Deg;// coverts the dot product to degrees (refrence for that calculation used here)
-            //player is on a slope but its not steep //
-            if(slopeAngle > 1f && slopeAngle < maxSlopeAngle)
+            RaycastHit2D collisionCheck = Physics2D.BoxCast(
+                playerCollider.bounds.center,
+                new Vector2(playerCollider.bounds.size.x, BoxcastDistance),
+                0f, // always points downward
+                Vector2.down,
+                playerCollider.bounds.extents.y + BoxcastDistance,
+                groundMask[i]);
+
+            // checks if there is ground in the boxcast check
+            if (collisionCheck)
             {
-                onSlope = true;//player is on slope
+                groundNormalDir = collisionCheck.normal;// sets the normal direction of the player point upwards equal to the angle of the ground
+                float slopeAngleDotProduct = Vector2.Dot(groundNormalDir, Vector2.up); // takes current angle of the ground and the direction upwards and gets the dot product
+                float slopeAngle = Mathf.Acos(Mathf.Clamp(slopeAngleDotProduct, -1f, 1f)) * Mathf.Rad2Deg;// coverts the dot product to degrees (refrence for that calculation used here)
+                                                                                                          //player is on a slope but its not steep //
+                if (slopeAngle > 1f && slopeAngle < maxSlopeAngle)
+                {
+                    onSlope = true;//player is on slope
+                    return true; // player is on ground
+                }
+
+                // player is not on a slope and is on the ground //
+                onSlope = false; // the player is not on a slope or on the ground
                 return true; // player is on ground
             }
-
-            // player is not on a slope and is on the ground //
-            onSlope = false; // the player is not on a slope or on the ground
-            return true; // player is on ground
         }
-        groundNormalDir = Vector2.up; // the players normal direction is always up 
-        onSlope = false; // the player is not on a slope or on the ground
-        return false;// if the player is vertically moving
+            groundNormalDir = Vector2.up; // the players normal direction is always up 
+            onSlope = false; // the player is not on a slope or on the ground
+            return false;// if the player is vertically moving
+        
     }
 
     public FacingDirection GetFacingDirection()
